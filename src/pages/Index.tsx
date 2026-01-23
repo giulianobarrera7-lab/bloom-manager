@@ -1,12 +1,41 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { useState } from 'react';
+import { Sidebar } from '@/components/layout/Sidebar';
+import { DashboardPage } from '@/components/pages/DashboardPage';
+import { ProduccionPage } from '@/components/pages/ProduccionPage';
+import { VentasPage } from '@/components/pages/VentasPage';
+import { ClientesPage } from '@/components/pages/ClientesPage';
+import { InventarioPage } from '@/components/pages/InventarioPage';
+import { GastosPage } from '@/components/pages/GastosPage';
+import { ReportesPage } from '@/components/pages/ReportesPage';
+import { CalendarioPage } from '@/components/pages/CalendarioPage';
+import { ConfiguracionPage } from '@/components/pages/ConfiguracionPage';
 
 const Index = () => {
+  const [activeTab, setActiveTab] = useState('dashboard');
+
+  const renderPage = () => {
+    switch (activeTab) {
+      case 'dashboard': return <DashboardPage />;
+      case 'produccion': return <ProduccionPage />;
+      case 'ventas': return <VentasPage />;
+      case 'clientes': return <ClientesPage />;
+      case 'inventario': return <InventarioPage />;
+      case 'gastos': return <GastosPage />;
+      case 'reportes': return <ReportesPage />;
+      case 'calendario': return <CalendarioPage />;
+      case 'configuracion': return <ConfiguracionPage />;
+      default: return <DashboardPage />;
+    }
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
-      </div>
+    <div className="min-h-screen flex w-full bg-background">
+      <Sidebar activeTab={activeTab} onTabChange={setActiveTab} />
+      <main className="flex-1 p-4 lg:p-8 lg:ml-0 pt-16 lg:pt-8 overflow-auto">
+        <div className="max-w-7xl mx-auto">
+          {renderPage()}
+        </div>
+      </main>
     </div>
   );
 };

@@ -1,0 +1,285 @@
+import { useMemo } from 'react';
+import { format, subMonths, startOfMonth, endOfMonth, isWithinInterval } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { BarChart3, TrendingUp, TrendingDown, DollarSign, Leaf, PieChart } from 'lucide-react';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart as RechartsPieChart, Pie, Cell, Legend } from 'recharts';
+import { useVentas, useGastos, useVariedades, useLotes } from '@/hooks/useStorage';
+
+const COLORS = ['hsl(198, 93%, 59%)', 'hsl(213, 93%, 67%)', 'hsl(215, 20%, 65%)', 'hsl(215, 16%, 46%)', 'hsl(215, 19%, 34%)', 'hsl(160, 60%, 45%)', 'hsl(30, 80%, 55%)'];
+
+export function ReportesPage() {
+  const { ventas } = useVentas();
+  const { gastos } = useGastos();
+  const { variedades } = useVariedades();
+  const { lotes } = useLotes();
+
+  const stats = useMemo(() => {
+    const now = new Date();
+    const monthStart = startOfMonth(now);
+    const monthEnd = endOfMonth(now);
+
+    const monthlyIncome = ventas
+      .filter(v => isWithinInterval(new Date(v.fecha), { start: monthStart, end: monthEnd }))
+      .reduce((sum, v) => sum + v.total, 0);
+
+    const monthlyExpenses = gastos
+      .filter(g => isWithinInterval(new Date(g.fecha), { start: monthStart, end: monthEnd }))
+      .reduce((sum, g) => sum + g.monto, 0);
+
+    const totalIncome = ventas.reduce((sum, v) => sum + v.total, 0);
+    const totalExpenses = gastos.reduce((sum, g) => sum + g.monto, 0);
+
+    return {
+      monthlyIncome,
+      monthlyExpenses,
+      monthlyProfit: monthlyIncome - monthlyExpenses,
+      totalIncome,
+      totalExpenses,
+      totalProfit: totalIncome - totalExpenses,
+      profitMargin: totalIncome > 0 ? ((totalIncome - totalExpenses) / totalIncome * 100).toFixed(1) : 0,
+    };
+  }, [ventas, gastos]);
+
+  const monthlyData = useMemo(() => {
+    const months: Array<{ month: string; ingresos: number; egresos: number }> = [];
+    const now = new Date();
+
+    for (let i = 5; i >= 0; i--) {
+      const date = subMonths(now, i);
+      const monthStart = startOfMonth(date);
+      const monthEnd = endOfMonth(date);
+      const monthName = format(date, 'MMM', { locale: es });
+
+      const monthIncome = ventas
+        .filter(v => isWithinInterval(new Date(v.fecha), { start: monthStart, end: monthEnd }))
+        .reduce((sum, v) => sum + v.total, 0);
+
+      const monthExpenses = gastos
+        .filter(g => isWithinInterval(new Date(g.fecha), { start: monthStart, end: monthEnd }))
+        .reduce((sum, g) => sum + g.monto, 0);
+
+      months.push({
+        month: monthName.charAt(0).toUpperCase() + monthName.slice(1),
+        ingresos: monthIncome,
+        egresos: monthExpenses,
+      });
+    }
+
+    return months;
+  }, [ventas, gastos]);
+
+  const expensesByCategory = useMemo(() => {
+    const categories: Record<string, number> = {};
+    gastos.forEach(g => {
+      categories[g.categoria] = (categories[g.categoria] || 0) + g.monto;
+    });
+
+    const categoryLabels: Record<string, string> = {
+      insumos: 'Insumos',
+      servicios: 'Servicios',
+      mantenimiento: 'Mantenimiento',
+      transporte: 'Transporte',
+      salarios: 'Salarios',
+      marketing: 'Marketing',
+      otros: 'Otros',
+    };
+
+    return Object.entries(categories)
+      .map(([name, value]) => ({
+        name: categoryLabels[name] || name,
+        value,
+      }))
+      .sort((a, b) => b.value - a.value);
+  }, [gastos]);
+
+  const productProfitability = useMemo(() => {
+    return variedades.map(v => {
+      const ventasProducto = ventas.flatMap(venta =>
+        venta.productos.filter(p => p.variedadId === v.id)
+      );
+      const totalVendido = ventasProducto.reduce((sum, p) => sum + p.cantidad, 0);
+      const ingresos = ventasProducto.reduce((sum, p) => sum + p.subtotal, 0);
+      const costos = totalVendido * v.costoProduccion;
+      const ganancia = ingresos - costos;
+      const margen = ingresos > 0 ? (ganancia / ingresos * 100) : 0;
+
+      return {
+        nombre: v.nombre,
+        totalVendido,
+        ingresos,
+        costos,
+        ganancia,
+        margen,
+      };
+    }).filter(p => p.totalVendido > 0)
+    .sort((a, b) => b.ganancia - a.ganancia);
+  }, [variedades, ventas]);
+
+  const formatCurrency = (value: number) => {
+    return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(value);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-foreground">Reportes</h1>
+        <p className="text-muted-foreground">Análisis financiero de tu negocio</p>
+      </div>
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-card rounded-xl p-5 border border-border">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="p-2 rounded-lg bg-emerald-500/10">
+              <TrendingUp className="h-5 w-5 text-emerald-600" />
+            </div>
+            <span className="text-sm text-muted-foreground">Ingresos Totales</span>
+          </div>
+          <p className="text-2xl font-bold text-card-foreground">{formatCurrency(stats.totalIncome)}</p>
+        </div>
+        <div className="bg-card rounded-xl p-5 border border-border">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="p-2 rounded-lg bg-destructive/10">
+              <TrendingDown className="h-5 w-5 text-destructive" />
+            </div>
+            <span className="text-sm text-muted-foreground">Egresos Totales</span>
+          </div>
+          <p className="text-2xl font-bold text-card-foreground">{formatCurrency(stats.totalExpenses)}</p>
+        </div>
+        <div className="bg-card rounded-xl p-5 border border-border">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="p-2 rounded-lg bg-primary/10">
+              <DollarSign className="h-5 w-5 text-primary" />
+            </div>
+            <span className="text-sm text-muted-foreground">Ganancia Neta</span>
+          </div>
+          <p className={`text-2xl font-bold ${stats.totalProfit >= 0 ? 'text-emerald-600' : 'text-destructive'}`}>
+            {formatCurrency(stats.totalProfit)}
+          </p>
+        </div>
+        <div className="bg-card rounded-xl p-5 border border-border">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="p-2 rounded-lg bg-primary/10">
+              <BarChart3 className="h-5 w-5 text-primary" />
+            </div>
+            <span className="text-sm text-muted-foreground">Margen de Ganancia</span>
+          </div>
+          <p className="text-2xl font-bold text-card-foreground">{stats.profitMargin}%</p>
+        </div>
+      </div>
+
+      {/* Charts Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Monthly Chart */}
+        <div className="bg-card rounded-xl p-6 border border-border">
+          <h3 className="font-semibold text-card-foreground mb-4 flex items-center gap-2">
+            <BarChart3 className="h-5 w-5 text-primary" />
+            Ingresos vs Egresos (6 meses)
+          </h3>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={monthlyData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+                <XAxis dataKey="month" tick={{ fontSize: 12 }} className="text-muted-foreground" />
+                <YAxis tick={{ fontSize: 12 }} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} className="text-muted-foreground" />
+                <Tooltip
+                  contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }}
+                  formatter={(value: number) => [`$${value.toLocaleString()}`, '']}
+                />
+                <Legend />
+                <Bar dataKey="ingresos" name="Ingresos" fill="hsl(var(--chart-1))" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="egresos" name="Egresos" fill="hsl(var(--chart-5))" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Expenses by Category */}
+        <div className="bg-card rounded-xl p-6 border border-border">
+          <h3 className="font-semibold text-card-foreground mb-4 flex items-center gap-2">
+            <PieChart className="h-5 w-5 text-primary" />
+            Gastos por Categoría
+          </h3>
+          <div className="h-64">
+            {expensesByCategory.length === 0 ? (
+              <div className="flex items-center justify-center h-full text-muted-foreground">
+                No hay datos de gastos
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <RechartsPieChart>
+                  <Pie
+                    data={expensesByCategory}
+                    cx="50%"
+                    cy="50%"
+                    labelLine={false}
+                    label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                    outerRadius={80}
+                    fill="#8884d8"
+                    dataKey="value"
+                  >
+                    {expensesByCategory.map((_, index) => (
+                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }}
+                    formatter={(value: number) => [`$${value.toLocaleString()}`, '']}
+                  />
+                </RechartsPieChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Product Profitability */}
+      <div className="bg-card rounded-xl p-6 border border-border">
+        <h3 className="font-semibold text-card-foreground mb-4 flex items-center gap-2">
+          <Leaf className="h-5 w-5 text-primary" />
+          Rentabilidad por Producto
+        </h3>
+        {productProfitability.length === 0 ? (
+          <p className="text-muted-foreground text-center py-8">No hay datos de ventas por producto</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-accent/50">
+                <tr>
+                  <th className="px-4 py-3 text-left text-sm font-medium text-muted-foreground">Producto</th>
+                  <th className="px-4 py-3 text-left text-sm font-medium text-muted-foreground">Vendido</th>
+                  <th className="px-4 py-3 text-left text-sm font-medium text-muted-foreground">Ingresos</th>
+                  <th className="px-4 py-3 text-left text-sm font-medium text-muted-foreground">Costos Est.</th>
+                  <th className="px-4 py-3 text-left text-sm font-medium text-muted-foreground">Ganancia</th>
+                  <th className="px-4 py-3 text-left text-sm font-medium text-muted-foreground">Margen</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {productProfitability.map((p, i) => (
+                  <tr key={i} className="hover:bg-accent/30 transition-colors">
+                    <td className="px-4 py-3 font-medium text-card-foreground">{p.nombre}</td>
+                    <td className="px-4 py-3 text-sm text-muted-foreground">{p.totalVendido.toFixed(1)}</td>
+                    <td className="px-4 py-3 text-sm text-emerald-600">{formatCurrency(p.ingresos)}</td>
+                    <td className="px-4 py-3 text-sm text-muted-foreground">{formatCurrency(p.costos)}</td>
+                    <td className={`px-4 py-3 font-medium ${p.ganancia >= 0 ? 'text-emerald-600' : 'text-destructive'}`}>
+                      {formatCurrency(p.ganancia)}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                        p.margen >= 30 ? 'bg-emerald-500/10 text-emerald-600' : 
+                        p.margen >= 15 ? 'bg-amber-500/10 text-amber-600' : 
+                        'bg-destructive/10 text-destructive'
+                      }`}>
+                        {p.margen.toFixed(1)}%
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
