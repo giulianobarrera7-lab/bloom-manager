@@ -15,6 +15,7 @@ import {
   Droplets,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ThemeToggle } from '@/components/ThemeToggle';
 
 interface SidebarProps {
   activeTab: string;
@@ -64,14 +65,17 @@ export function Sidebar({ activeTab, onTabChange }: SidebarProps) {
         )}
       >
         {/* Logo */}
-        <div className="flex items-center gap-3 px-6 py-6 border-b border-border">
-          <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary">
-            <Droplets className="h-6 w-6 text-primary-foreground" />
+        <div className="flex items-center justify-between px-6 py-6 border-b border-border">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-primary">
+              <Droplets className="h-6 w-6 text-primary-foreground" />
+            </div>
+            <div>
+              <h1 className="font-bold text-lg text-card-foreground">HydroGest</h1>
+              <p className="text-xs text-muted-foreground">Gestión Hidropónica</p>
+            </div>
           </div>
-          <div>
-            <h1 className="font-bold text-lg text-card-foreground">HydroGest</h1>
-            <p className="text-xs text-muted-foreground">Gestión Hidropónica</p>
-          </div>
+          <ThemeToggle />
         </div>
 
         {/* Navigation */}

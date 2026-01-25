@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Plus, Edit, Trash2, Search, ShoppingCart, Eye, Check, Truck, FileText, Download } from 'lucide-react';
+import { Plus, Edit, Trash2, Search, ShoppingCart, Eye, Check, Truck, FileText, Download, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,6 +15,7 @@ import { Venta, ProductoVenta, getConfig } from '@/lib/storage';
 import { useVentas, useClientes, useVariedades } from '@/hooks/useStorage';
 import { useToast } from '@/hooks/use-toast';
 import { generateInvoicePdf } from '@/lib/invoicePdf';
+import { shareViaWhatsApp } from '@/lib/whatsapp';
 const estadoColors = {
   pendiente: 'bg-amber-500/10 text-amber-600 border-amber-500/20',
   pagado: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20',
@@ -147,6 +148,25 @@ export function VentasPage() {
       console.error('Error generating PDF:', error);
       toast({ title: 'Error', description: 'No se pudo generar la factura', variant: 'destructive' });
     }
+  };
+
+  const handleShareWhatsApp = (venta: Venta) => {
+    const cliente = clientes.find(c => c.id === venta.clienteId);
+    if (!cliente) {
+      toast({ title: 'Error', description: 'No se encontró el cliente', variant: 'destructive' });
+      return;
+    }
+    
+    const config = getConfig();
+    
+    shareViaWhatsApp({
+      venta,
+      cliente,
+      variedades,
+      config,
+    });
+    
+    toast({ title: 'WhatsApp abierto', description: 'Se abrió WhatsApp con el comprobante' });
   };
 
   const filteredVentas = useMemo(() => {
@@ -410,6 +430,15 @@ export function VentasPage() {
                           >
                             <FileText className="h-4 w-4" />
                           </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-emerald-500"
+                            onClick={() => handleShareWhatsApp(venta)}
+                            title="Compartir por WhatsApp"
+                          >
+                            <MessageCircle className="h-4 w-4" />
+                          </Button>
                           {venta.estado !== 'pagado' && venta.estado !== 'entregado' && (
                             <Button
                               variant="ghost"
@@ -507,14 +536,22 @@ export function VentasPage() {
                 <span className="text-xl font-bold text-primary">${selectedVenta.total.toLocaleString()}</span>
               </div>
               
-              {/* PDF Button */}
-              <div className="pt-4 border-t border-border">
+              {/* Action Buttons */}
+              <div className="pt-4 border-t border-border space-y-2">
                 <Button 
                   className="w-full" 
                   onClick={() => handleGeneratePdf(selectedVenta)}
                 >
                   <Download className="h-4 w-4 mr-2" />
                   Descargar Factura PDF
+                </Button>
+                <Button 
+                  variant="outline"
+                  className="w-full text-emerald-600 border-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-900/20" 
+                  onClick={() => handleShareWhatsApp(selectedVenta)}
+                >
+                  <MessageCircle className="h-4 w-4 mr-2" />
+                  Compartir por WhatsApp
                 </Button>
               </div>
             </div>
