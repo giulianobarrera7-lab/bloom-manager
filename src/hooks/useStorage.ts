@@ -262,9 +262,9 @@ function useSupabaseTable<T extends { id: string }>(
   const [loading, setLoading] = useState(true);
 
   const fetchAll = useCallback(async () => {
-    const { data, error } = await supabase.from(tableName).select('*').order('created_at', { ascending: false });
+    const { data, error } = await (supabase.from(tableName as any) as any).select('*').order('created_at', { ascending: false });
     if (!error && data) {
-      setItems(data.map(mapFromDb));
+      setItems((data as any[]).map(mapFromDb));
     }
     setLoading(false);
   }, [tableName]);
@@ -275,7 +275,7 @@ function useSupabaseTable<T extends { id: string }>(
 
   const add = useCallback(async (item: Omit<T, 'id' | 'createdAt'>) => {
     const dbItem = mapToDb(item as Partial<T>);
-    const { data, error } = await supabase.from(tableName).insert(dbItem).select().single();
+    const { data, error } = await (supabase.from(tableName as any) as any).insert(dbItem).select().single();
     if (!error && data) {
       const mapped = mapFromDb(data);
       setItems(prev => [mapped, ...prev]);
@@ -286,14 +286,14 @@ function useSupabaseTable<T extends { id: string }>(
 
   const update = useCallback(async (id: string, updates: Partial<T>) => {
     const dbUpdates = mapToDb(updates);
-    const { error } = await supabase.from(tableName).update(dbUpdates).eq('id', id);
+    const { error } = await (supabase.from(tableName as any) as any).update(dbUpdates).eq('id', id);
     if (!error) {
       setItems(prev => prev.map(item => item.id === id ? { ...item, ...updates } : item));
     }
   }, [tableName]);
 
   const remove = useCallback(async (id: string) => {
-    const { error } = await supabase.from(tableName).delete().eq('id', id);
+    const { error } = await (supabase.from(tableName as any) as any).delete().eq('id', id);
     if (!error) {
       setItems(prev => prev.filter(item => item.id !== id));
     }
