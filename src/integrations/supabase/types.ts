@@ -14,7 +14,482 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      clientes: {
+        Row: {
+          condicion_pago: string
+          created_at: string
+          cuit: string | null
+          descuento: number
+          direccion: string | null
+          email: string | null
+          estado: string
+          id: string
+          nombre: string
+          notas: string | null
+          telefono: string | null
+          tipo: string
+          updated_at: string
+          whatsapp: string | null
+        }
+        Insert: {
+          condicion_pago?: string
+          created_at?: string
+          cuit?: string | null
+          descuento?: number
+          direccion?: string | null
+          email?: string | null
+          estado?: string
+          id?: string
+          nombre: string
+          notas?: string | null
+          telefono?: string | null
+          tipo: string
+          updated_at?: string
+          whatsapp?: string | null
+        }
+        Update: {
+          condicion_pago?: string
+          created_at?: string
+          cuit?: string | null
+          descuento?: number
+          direccion?: string | null
+          email?: string | null
+          estado?: string
+          id?: string
+          nombre?: string
+          notas?: string | null
+          telefono?: string | null
+          tipo?: string
+          updated_at?: string
+          whatsapp?: string | null
+        }
+        Relationships: []
+      }
+      config_negocio: {
+        Row: {
+          condicion_iva: string | null
+          created_at: string
+          cuit: string | null
+          direccion: string | null
+          email: string | null
+          formato_fecha: string
+          id: string
+          logo: string | null
+          moneda: string
+          nombre: string
+          sitio_web: string | null
+          telefono: string | null
+          updated_at: string
+        }
+        Insert: {
+          condicion_iva?: string | null
+          created_at?: string
+          cuit?: string | null
+          direccion?: string | null
+          email?: string | null
+          formato_fecha?: string
+          id?: string
+          logo?: string | null
+          moneda?: string
+          nombre?: string
+          sitio_web?: string | null
+          telefono?: string | null
+          updated_at?: string
+        }
+        Update: {
+          condicion_iva?: string | null
+          created_at?: string
+          cuit?: string | null
+          direccion?: string | null
+          email?: string | null
+          formato_fecha?: string
+          id?: string
+          logo?: string | null
+          moneda?: string
+          nombre?: string
+          sitio_web?: string | null
+          telefono?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      gastos: {
+        Row: {
+          categoria: string
+          comprobante: string | null
+          created_at: string
+          descripcion: string
+          fecha: string
+          id: string
+          lote_id: string | null
+          metodo_pago: string
+          monto: number
+          proveedor: string | null
+          recurrente: boolean
+          updated_at: string
+        }
+        Insert: {
+          categoria: string
+          comprobante?: string | null
+          created_at?: string
+          descripcion: string
+          fecha: string
+          id?: string
+          lote_id?: string | null
+          metodo_pago?: string
+          monto?: number
+          proveedor?: string | null
+          recurrente?: boolean
+          updated_at?: string
+        }
+        Update: {
+          categoria?: string
+          comprobante?: string | null
+          created_at?: string
+          descripcion?: string
+          fecha?: string
+          id?: string
+          lote_id?: string | null
+          metodo_pago?: string
+          monto?: number
+          proveedor?: string | null
+          recurrente?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gastos_lote_id_fkey"
+            columns: ["lote_id"]
+            isOneToOne: false
+            referencedRelation: "lotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      insumos: {
+        Row: {
+          categoria: string
+          costo_por_unidad: number
+          created_at: string
+          id: string
+          nombre: string
+          proveedor: string | null
+          stock_actual: number
+          stock_minimo: number
+          ultima_compra: string | null
+          unidad_medida: string
+          updated_at: string
+        }
+        Insert: {
+          categoria: string
+          costo_por_unidad?: number
+          created_at?: string
+          id?: string
+          nombre: string
+          proveedor?: string | null
+          stock_actual?: number
+          stock_minimo?: number
+          ultima_compra?: string | null
+          unidad_medida: string
+          updated_at?: string
+        }
+        Update: {
+          categoria?: string
+          costo_por_unidad?: number
+          created_at?: string
+          id?: string
+          nombre?: string
+          proveedor?: string | null
+          stock_actual?: number
+          stock_minimo?: number
+          ultima_compra?: string | null
+          unidad_medida?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      lotes: {
+        Row: {
+          cantidad_cosechada: number | null
+          cantidad_plantada: number
+          created_at: string
+          estado: string
+          fecha_estimada_cosecha: string
+          fecha_siembra: string
+          id: string
+          notas: string | null
+          ubicacion: string
+          updated_at: string
+          variedad_id: string
+        }
+        Insert: {
+          cantidad_cosechada?: number | null
+          cantidad_plantada?: number
+          created_at?: string
+          estado?: string
+          fecha_estimada_cosecha: string
+          fecha_siembra: string
+          id?: string
+          notas?: string | null
+          ubicacion?: string
+          updated_at?: string
+          variedad_id: string
+        }
+        Update: {
+          cantidad_cosechada?: number | null
+          cantidad_plantada?: number
+          created_at?: string
+          estado?: string
+          fecha_estimada_cosecha?: string
+          fecha_siembra?: string
+          id?: string
+          notas?: string | null
+          ubicacion?: string
+          updated_at?: string
+          variedad_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lotes_variedad_id_fkey"
+            columns: ["variedad_id"]
+            isOneToOne: false
+            referencedRelation: "variedades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      movimientos_inventario: {
+        Row: {
+          cantidad: number
+          costo: number | null
+          created_at: string
+          fecha: string
+          id: string
+          insumo_id: string
+          lote_id: string | null
+          motivo: string
+          tipo: string
+        }
+        Insert: {
+          cantidad: number
+          costo?: number | null
+          created_at?: string
+          fecha: string
+          id?: string
+          insumo_id: string
+          lote_id?: string | null
+          motivo?: string
+          tipo: string
+        }
+        Update: {
+          cantidad?: number
+          costo?: number | null
+          created_at?: string
+          fecha?: string
+          id?: string
+          insumo_id?: string
+          lote_id?: string | null
+          motivo?: string
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "movimientos_inventario_insumo_id_fkey"
+            columns: ["insumo_id"]
+            isOneToOne: false
+            referencedRelation: "insumos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "movimientos_inventario_lote_id_fkey"
+            columns: ["lote_id"]
+            isOneToOne: false
+            referencedRelation: "lotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      promociones: {
+        Row: {
+          created_at: string
+          descripcion: string
+          estado: string
+          fecha_fin: string
+          fecha_inicio: string
+          id: string
+          imagen: string | null
+          productos_ids: string[] | null
+          segmento_clientes: string[] | null
+          tipo: string
+          titulo: string
+          updated_at: string
+          valor_descuento: number | null
+        }
+        Insert: {
+          created_at?: string
+          descripcion: string
+          estado?: string
+          fecha_fin: string
+          fecha_inicio: string
+          id?: string
+          imagen?: string | null
+          productos_ids?: string[] | null
+          segmento_clientes?: string[] | null
+          tipo?: string
+          titulo: string
+          updated_at?: string
+          valor_descuento?: number | null
+        }
+        Update: {
+          created_at?: string
+          descripcion?: string
+          estado?: string
+          fecha_fin?: string
+          fecha_inicio?: string
+          id?: string
+          imagen?: string | null
+          productos_ids?: string[] | null
+          segmento_clientes?: string[] | null
+          tipo?: string
+          titulo?: string
+          updated_at?: string
+          valor_descuento?: number | null
+        }
+        Relationships: []
+      }
+      tareas: {
+        Row: {
+          created_at: string
+          descripcion: string
+          estado: string
+          fecha_limite: string
+          id: string
+          lote_id: string | null
+          prioridad: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          descripcion: string
+          estado?: string
+          fecha_limite: string
+          id?: string
+          lote_id?: string | null
+          prioridad?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          descripcion?: string
+          estado?: string
+          fecha_limite?: string
+          id?: string
+          lote_id?: string | null
+          prioridad?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tareas_lote_id_fkey"
+            columns: ["lote_id"]
+            isOneToOne: false
+            referencedRelation: "lotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      variedades: {
+        Row: {
+          costo_produccion: number
+          created_at: string
+          dias_hasta_cosecha: number
+          foto: string | null
+          id: string
+          nombre: string
+          notas: string | null
+          precio_venta: number
+          tipo_cultivo: string
+          unidad: string
+          updated_at: string
+        }
+        Insert: {
+          costo_produccion?: number
+          created_at?: string
+          dias_hasta_cosecha?: number
+          foto?: string | null
+          id?: string
+          nombre: string
+          notas?: string | null
+          precio_venta?: number
+          tipo_cultivo: string
+          unidad?: string
+          updated_at?: string
+        }
+        Update: {
+          costo_produccion?: number
+          created_at?: string
+          dias_hasta_cosecha?: number
+          foto?: string | null
+          id?: string
+          nombre?: string
+          notas?: string | null
+          precio_venta?: number
+          tipo_cultivo?: string
+          unidad?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      ventas: {
+        Row: {
+          cliente_id: string
+          created_at: string
+          descuento: number
+          estado: string
+          fecha: string
+          id: string
+          metodo_pago: string
+          notas: string | null
+          productos: Json
+          total: number
+          updated_at: string
+        }
+        Insert: {
+          cliente_id: string
+          created_at?: string
+          descuento?: number
+          estado?: string
+          fecha: string
+          id?: string
+          metodo_pago?: string
+          notas?: string | null
+          productos?: Json
+          total?: number
+          updated_at?: string
+        }
+        Update: {
+          cliente_id?: string
+          created_at?: string
+          descuento?: number
+          estado?: string
+          fecha?: string
+          id?: string
+          metodo_pago?: string
+          notas?: string | null
+          productos?: Json
+          total?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ventas_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
