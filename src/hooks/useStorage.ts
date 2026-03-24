@@ -370,15 +370,11 @@ export function useMovimientos() {
 
       // Update stock on the insumo
       const stockChange = mov.tipo === 'entrada' ? mov.cantidad : -mov.cantidad;
-      await supabase.rpc('update_stock' as any, { p_insumo_id: mov.insumoId, p_delta: stockChange }).catch(() => {
-        // fallback: manual update
-        supabase.from('insumos').select('stock_actual').eq('id', mov.insumoId).single().then(({ data: ins }) => {
-          if (ins) {
-            const newStock = Math.max(0, Number(ins.stock_actual) + stockChange);
-            supabase.from('insumos').update({ stock_actual: newStock }).eq('id', mov.insumoId);
-          }
-        });
-      });
+      const { data: ins } = await (supabase.from('insumos') as any).select('stock_actual').eq('id', mov.insumoId).single();
+      if (ins) {
+        const newStock = Math.max(0, Number(ins.stock_actual) + stockChange);
+        await (supabase.from('insumos') as any).update({ stock_actual: newStock }).eq('id', mov.insumoId);
+      }
 
       return mapped;
     }
