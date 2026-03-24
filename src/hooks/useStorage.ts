@@ -1,315 +1,465 @@
 import { useState, useEffect, useCallback } from 'react';
+import { supabase } from '@/integrations/supabase/client';
 import {
-  Variedad, Lote, Insumo, MovimientoInventario, Cliente, Venta, Gasto, Tarea, ConfigNegocio,
-  getVariedades, setVariedades,
-  getLotes, setLotes,
-  getInsumos, setInsumos,
-  getMovimientos, setMovimientos,
-  getClientes, setClientes,
-  getVentas, setVentas,
-  getGastos, setGastos,
-  getTareas, setTareas,
-  getConfig, setConfig,
-  generateId,
-  initializeDemoData,
+  Variedad, Lote, Insumo, MovimientoInventario, Cliente, Venta, Gasto, Tarea, ConfigNegocio, ProductoVenta,
 } from '@/lib/storage';
 
-export function useVariedades() {
-  const [variedades, setLocalVariedades] = useState<Variedad[]>([]);
+// Re-export types for convenience
+export type { Variedad, Lote, Insumo, MovimientoInventario, Cliente, Venta, Gasto, Tarea, ConfigNegocio, ProductoVenta };
+
+// ─── Mappers: DB (snake_case) ↔ App (camelCase) ────────────────────────
+
+function mapVariedadFromDb(row: any): Variedad {
+  return {
+    id: row.id,
+    nombre: row.nombre,
+    tipoCultivo: row.tipo_cultivo,
+    diasHastaCosecha: row.dias_hasta_cosecha,
+    precioVenta: Number(row.precio_venta),
+    costoProduccion: Number(row.costo_produccion),
+    unidad: row.unidad,
+    foto: row.foto ?? undefined,
+    notas: row.notas ?? undefined,
+    createdAt: row.created_at,
+  };
+}
+
+function mapVariedadToDb(v: Partial<Variedad>) {
+  const m: any = {};
+  if (v.nombre !== undefined) m.nombre = v.nombre;
+  if (v.tipoCultivo !== undefined) m.tipo_cultivo = v.tipoCultivo;
+  if (v.diasHastaCosecha !== undefined) m.dias_hasta_cosecha = v.diasHastaCosecha;
+  if (v.precioVenta !== undefined) m.precio_venta = v.precioVenta;
+  if (v.costoProduccion !== undefined) m.costo_produccion = v.costoProduccion;
+  if (v.unidad !== undefined) m.unidad = v.unidad;
+  if (v.foto !== undefined) m.foto = v.foto;
+  if (v.notas !== undefined) m.notas = v.notas;
+  return m;
+}
+
+function mapLoteFromDb(row: any): Lote {
+  return {
+    id: row.id,
+    variedadId: row.variedad_id,
+    fechaSiembra: row.fecha_siembra,
+    cantidadPlantada: Number(row.cantidad_plantada),
+    fechaEstimadaCosecha: row.fecha_estimada_cosecha,
+    estado: row.estado,
+    ubicacion: row.ubicacion,
+    notas: row.notas ?? undefined,
+    cantidadCosechada: row.cantidad_cosechada != null ? Number(row.cantidad_cosechada) : undefined,
+    createdAt: row.created_at,
+  };
+}
+
+function mapLoteToDb(l: Partial<Lote>) {
+  const m: any = {};
+  if (l.variedadId !== undefined) m.variedad_id = l.variedadId;
+  if (l.fechaSiembra !== undefined) m.fecha_siembra = l.fechaSiembra;
+  if (l.cantidadPlantada !== undefined) m.cantidad_plantada = l.cantidadPlantada;
+  if (l.fechaEstimadaCosecha !== undefined) m.fecha_estimada_cosecha = l.fechaEstimadaCosecha;
+  if (l.estado !== undefined) m.estado = l.estado;
+  if (l.ubicacion !== undefined) m.ubicacion = l.ubicacion;
+  if (l.notas !== undefined) m.notas = l.notas;
+  if (l.cantidadCosechada !== undefined) m.cantidad_cosechada = l.cantidadCosechada;
+  return m;
+}
+
+function mapInsumoFromDb(row: any): Insumo {
+  return {
+    id: row.id,
+    nombre: row.nombre,
+    categoria: row.categoria,
+    unidadMedida: row.unidad_medida,
+    stockActual: Number(row.stock_actual),
+    stockMinimo: Number(row.stock_minimo),
+    costoPorUnidad: Number(row.costo_por_unidad),
+    proveedor: row.proveedor ?? undefined,
+    ultimaCompra: row.ultima_compra ?? undefined,
+    createdAt: row.created_at,
+  };
+}
+
+function mapInsumoToDb(i: Partial<Insumo>) {
+  const m: any = {};
+  if (i.nombre !== undefined) m.nombre = i.nombre;
+  if (i.categoria !== undefined) m.categoria = i.categoria;
+  if (i.unidadMedida !== undefined) m.unidad_medida = i.unidadMedida;
+  if (i.stockActual !== undefined) m.stock_actual = i.stockActual;
+  if (i.stockMinimo !== undefined) m.stock_minimo = i.stockMinimo;
+  if (i.costoPorUnidad !== undefined) m.costo_por_unidad = i.costoPorUnidad;
+  if (i.proveedor !== undefined) m.proveedor = i.proveedor;
+  if (i.ultimaCompra !== undefined) m.ultima_compra = i.ultimaCompra;
+  return m;
+}
+
+function mapMovimientoFromDb(row: any): MovimientoInventario {
+  return {
+    id: row.id,
+    insumoId: row.insumo_id,
+    tipo: row.tipo,
+    cantidad: Number(row.cantidad),
+    fecha: row.fecha,
+    motivo: row.motivo,
+    costo: row.costo != null ? Number(row.costo) : undefined,
+    loteId: row.lote_id ?? undefined,
+    createdAt: row.created_at,
+  };
+}
+
+function mapClienteFromDb(row: any): Cliente {
+  return {
+    id: row.id,
+    tipo: row.tipo,
+    nombre: row.nombre,
+    telefono: row.telefono ?? undefined,
+    email: row.email ?? undefined,
+    whatsapp: row.whatsapp ?? undefined,
+    direccion: row.direccion ?? undefined,
+    cuit: row.cuit ?? undefined,
+    condicionPago: row.condicion_pago,
+    descuento: Number(row.descuento),
+    notas: row.notas ?? undefined,
+    estado: row.estado,
+    createdAt: row.created_at,
+  };
+}
+
+function mapClienteToDb(c: Partial<Cliente>) {
+  const m: any = {};
+  if (c.tipo !== undefined) m.tipo = c.tipo;
+  if (c.nombre !== undefined) m.nombre = c.nombre;
+  if (c.telefono !== undefined) m.telefono = c.telefono;
+  if (c.email !== undefined) m.email = c.email;
+  if (c.whatsapp !== undefined) m.whatsapp = c.whatsapp;
+  if (c.direccion !== undefined) m.direccion = c.direccion;
+  if (c.cuit !== undefined) m.cuit = c.cuit;
+  if (c.condicionPago !== undefined) m.condicion_pago = c.condicionPago;
+  if (c.descuento !== undefined) m.descuento = c.descuento;
+  if (c.notas !== undefined) m.notas = c.notas;
+  if (c.estado !== undefined) m.estado = c.estado;
+  return m;
+}
+
+function mapVentaFromDb(row: any): Venta {
+  return {
+    id: row.id,
+    clienteId: row.cliente_id,
+    fecha: row.fecha,
+    productos: (row.productos as any[]) ?? [],
+    descuento: Number(row.descuento),
+    metodoPago: row.metodo_pago,
+    estado: row.estado,
+    total: Number(row.total),
+    notas: row.notas ?? undefined,
+    createdAt: row.created_at,
+  };
+}
+
+function mapVentaToDb(v: Partial<Venta>) {
+  const m: any = {};
+  if (v.clienteId !== undefined) m.cliente_id = v.clienteId;
+  if (v.fecha !== undefined) m.fecha = v.fecha;
+  if (v.productos !== undefined) m.productos = v.productos;
+  if (v.descuento !== undefined) m.descuento = v.descuento;
+  if (v.metodoPago !== undefined) m.metodo_pago = v.metodoPago;
+  if (v.estado !== undefined) m.estado = v.estado;
+  if (v.total !== undefined) m.total = v.total;
+  if (v.notas !== undefined) m.notas = v.notas;
+  return m;
+}
+
+function mapGastoFromDb(row: any): Gasto {
+  return {
+    id: row.id,
+    fecha: row.fecha,
+    categoria: row.categoria,
+    descripcion: row.descripcion,
+    monto: Number(row.monto),
+    proveedor: row.proveedor ?? undefined,
+    metodoPago: row.metodo_pago,
+    comprobante: row.comprobante ?? undefined,
+    loteId: row.lote_id ?? undefined,
+    recurrente: row.recurrente,
+    createdAt: row.created_at,
+  };
+}
+
+function mapGastoToDb(g: Partial<Gasto>) {
+  const m: any = {};
+  if (g.fecha !== undefined) m.fecha = g.fecha;
+  if (g.categoria !== undefined) m.categoria = g.categoria;
+  if (g.descripcion !== undefined) m.descripcion = g.descripcion;
+  if (g.monto !== undefined) m.monto = g.monto;
+  if (g.proveedor !== undefined) m.proveedor = g.proveedor;
+  if (g.metodoPago !== undefined) m.metodo_pago = g.metodoPago;
+  if (g.comprobante !== undefined) m.comprobante = g.comprobante;
+  if (g.loteId !== undefined) m.lote_id = g.loteId;
+  if (g.recurrente !== undefined) m.recurrente = g.recurrente;
+  return m;
+}
+
+function mapTareaFromDb(row: any): Tarea {
+  return {
+    id: row.id,
+    descripcion: row.descripcion,
+    fechaLimite: row.fecha_limite,
+    prioridad: row.prioridad,
+    loteId: row.lote_id ?? undefined,
+    estado: row.estado,
+    createdAt: row.created_at,
+  };
+}
+
+function mapTareaToDb(t: Partial<Tarea>) {
+  const m: any = {};
+  if (t.descripcion !== undefined) m.descripcion = t.descripcion;
+  if (t.fechaLimite !== undefined) m.fecha_limite = t.fechaLimite;
+  if (t.prioridad !== undefined) m.prioridad = t.prioridad;
+  if (t.loteId !== undefined) m.lote_id = t.loteId;
+  if (t.estado !== undefined) m.estado = t.estado;
+  return m;
+}
+
+function mapConfigFromDb(row: any): ConfigNegocio {
+  return {
+    nombre: row.nombre,
+    direccion: row.direccion ?? undefined,
+    telefono: row.telefono ?? undefined,
+    email: row.email ?? undefined,
+    sitioWeb: row.sitio_web ?? undefined,
+    logo: row.logo ?? undefined,
+    cuit: row.cuit ?? undefined,
+    condicionIva: row.condicion_iva ?? undefined,
+    moneda: row.moneda,
+    formatoFecha: row.formato_fecha,
+  };
+}
+
+function mapConfigToDb(c: Partial<ConfigNegocio>) {
+  const m: any = {};
+  if (c.nombre !== undefined) m.nombre = c.nombre;
+  if (c.direccion !== undefined) m.direccion = c.direccion;
+  if (c.telefono !== undefined) m.telefono = c.telefono;
+  if (c.email !== undefined) m.email = c.email;
+  if (c.sitioWeb !== undefined) m.sitio_web = c.sitioWeb;
+  if (c.logo !== undefined) m.logo = c.logo;
+  if (c.cuit !== undefined) m.cuit = c.cuit;
+  if (c.condicionIva !== undefined) m.condicion_iva = c.condicionIva;
+  if (c.moneda !== undefined) m.moneda = c.moneda;
+  if (c.formatoFecha !== undefined) m.formato_fecha = c.formatoFecha;
+  return m;
+}
+
+// ─── Generic Supabase CRUD hook factory ─────────────────────────────────
+
+function useSupabaseTable<T extends { id: string }>(
+  tableName: string,
+  mapFromDb: (row: any) => T,
+  mapToDb: (item: Partial<T>) => any,
+) {
+  const [items, setItems] = useState<T[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchAll = useCallback(async () => {
+    const { data, error } = await (supabase.from(tableName as any) as any).select('*').order('created_at', { ascending: false });
+    if (!error && data) {
+      setItems((data as any[]).map(mapFromDb));
+    }
+    setLoading(false);
+  }, [tableName]);
 
   useEffect(() => {
-    initializeDemoData();
-    setLocalVariedades(getVariedades());
-  }, []);
+    fetchAll();
+  }, [fetchAll]);
 
-  const addVariedad = useCallback((variedad: Omit<Variedad, 'id' | 'createdAt'>) => {
-    const newVariedad: Variedad = {
-      ...variedad,
-      id: generateId(),
-      createdAt: new Date().toISOString(),
-    };
-    const updated = [...getVariedades(), newVariedad];
-    setVariedades(updated);
-    setLocalVariedades(updated);
-    return newVariedad;
-  }, []);
+  const add = useCallback(async (item: Omit<T, 'id' | 'createdAt'>) => {
+    const dbItem = mapToDb(item as Partial<T>);
+    const { data, error } = await (supabase.from(tableName as any) as any).insert(dbItem).select().single();
+    if (!error && data) {
+      const mapped = mapFromDb(data);
+      setItems(prev => [mapped, ...prev]);
+      return mapped;
+    }
+    return null;
+  }, [tableName]);
 
-  const updateVariedad = useCallback((id: string, updates: Partial<Variedad>) => {
-    const current = getVariedades();
-    const updated = current.map(v => v.id === id ? { ...v, ...updates } : v);
-    setVariedades(updated);
-    setLocalVariedades(updated);
-  }, []);
+  const update = useCallback(async (id: string, updates: Partial<T>) => {
+    const dbUpdates = mapToDb(updates);
+    const { error } = await (supabase.from(tableName as any) as any).update(dbUpdates).eq('id', id);
+    if (!error) {
+      setItems(prev => prev.map(item => item.id === id ? { ...item, ...updates } : item));
+    }
+  }, [tableName]);
 
-  const deleteVariedad = useCallback((id: string) => {
-    const updated = getVariedades().filter(v => v.id !== id);
-    setVariedades(updated);
-    setLocalVariedades(updated);
-  }, []);
+  const remove = useCallback(async (id: string) => {
+    const { error } = await (supabase.from(tableName as any) as any).delete().eq('id', id);
+    if (!error) {
+      setItems(prev => prev.filter(item => item.id !== id));
+    }
+  }, [tableName]);
 
-  return { variedades, addVariedad, updateVariedad, deleteVariedad, refresh: () => setLocalVariedades(getVariedades()) };
+  return { items, loading, add, update, remove, refresh: fetchAll };
+}
+
+// ─── Exported hooks (same API surface as before) ────────────────────────
+
+export function useVariedades() {
+  const { items, loading, add, update, remove, refresh } = useSupabaseTable<Variedad>(
+    'variedades', mapVariedadFromDb, mapVariedadToDb
+  );
+  return {
+    variedades: items, loading,
+    addVariedad: add,
+    updateVariedad: update,
+    deleteVariedad: remove,
+    refresh,
+  };
 }
 
 export function useLotes() {
-  const [lotes, setLocalLotes] = useState<Lote[]>([]);
-
-  useEffect(() => {
-    initializeDemoData();
-    setLocalLotes(getLotes());
-  }, []);
-
-  const addLote = useCallback((lote: Omit<Lote, 'id' | 'createdAt'>) => {
-    const newLote: Lote = {
-      ...lote,
-      id: generateId(),
-      createdAt: new Date().toISOString(),
-    };
-    const updated = [...getLotes(), newLote];
-    setLotes(updated);
-    setLocalLotes(updated);
-    return newLote;
-  }, []);
-
-  const updateLote = useCallback((id: string, updates: Partial<Lote>) => {
-    const current = getLotes();
-    const updated = current.map(l => l.id === id ? { ...l, ...updates } : l);
-    setLotes(updated);
-    setLocalLotes(updated);
-  }, []);
-
-  const deleteLote = useCallback((id: string) => {
-    const updated = getLotes().filter(l => l.id !== id);
-    setLotes(updated);
-    setLocalLotes(updated);
-  }, []);
-
-  return { lotes, addLote, updateLote, deleteLote, refresh: () => setLocalLotes(getLotes()) };
+  const { items, loading, add, update, remove, refresh } = useSupabaseTable<Lote>(
+    'lotes', mapLoteFromDb, mapLoteToDb
+  );
+  return {
+    lotes: items, loading,
+    addLote: add,
+    updateLote: update,
+    deleteLote: remove,
+    refresh,
+  };
 }
 
 export function useInsumos() {
-  const [insumos, setLocalInsumos] = useState<Insumo[]>([]);
-
-  useEffect(() => {
-    initializeDemoData();
-    setLocalInsumos(getInsumos());
-  }, []);
-
-  const addInsumo = useCallback((insumo: Omit<Insumo, 'id' | 'createdAt'>) => {
-    const newInsumo: Insumo = {
-      ...insumo,
-      id: generateId(),
-      createdAt: new Date().toISOString(),
-    };
-    const updated = [...getInsumos(), newInsumo];
-    setInsumos(updated);
-    setLocalInsumos(updated);
-    return newInsumo;
-  }, []);
-
-  const updateInsumo = useCallback((id: string, updates: Partial<Insumo>) => {
-    const current = getInsumos();
-    const updated = current.map(i => i.id === id ? { ...i, ...updates } : i);
-    setInsumos(updated);
-    setLocalInsumos(updated);
-  }, []);
-
-  const deleteInsumo = useCallback((id: string) => {
-    const updated = getInsumos().filter(i => i.id !== id);
-    setInsumos(updated);
-    setLocalInsumos(updated);
-  }, []);
-
-  return { insumos, addInsumo, updateInsumo, deleteInsumo, refresh: () => setLocalInsumos(getInsumos()) };
+  const { items, loading, add, update, remove, refresh } = useSupabaseTable<Insumo>(
+    'insumos', mapInsumoFromDb, mapInsumoToDb
+  );
+  return {
+    insumos: items, loading,
+    addInsumo: add,
+    updateInsumo: update,
+    deleteInsumo: remove,
+    refresh,
+  };
 }
 
 export function useMovimientos() {
-  const [movimientos, setLocalMovimientos] = useState<MovimientoInventario[]>([]);
+  const [movimientos, setMovimientos] = useState<MovimientoInventario[]>([]);
 
-  useEffect(() => {
-    setLocalMovimientos(getMovimientos());
+  const fetchAll = useCallback(async () => {
+    const { data } = await supabase.from('movimientos_inventario').select('*').order('created_at', { ascending: false });
+    if (data) setMovimientos(data.map(mapMovimientoFromDb));
   }, []);
 
-  const addMovimiento = useCallback((movimiento: Omit<MovimientoInventario, 'id' | 'createdAt'>) => {
-    const newMovimiento: MovimientoInventario = {
-      ...movimiento,
-      id: generateId(),
-      createdAt: new Date().toISOString(),
+  useEffect(() => { fetchAll(); }, [fetchAll]);
+
+  const addMovimiento = useCallback(async (mov: Omit<MovimientoInventario, 'id' | 'createdAt'>) => {
+    const dbItem = {
+      insumo_id: mov.insumoId,
+      tipo: mov.tipo,
+      cantidad: mov.cantidad,
+      fecha: mov.fecha,
+      motivo: mov.motivo,
+      costo: mov.costo,
+      lote_id: mov.loteId,
     };
-    const updated = [...getMovimientos(), newMovimiento];
-    setMovimientos(updated);
-    setLocalMovimientos(updated);
-    
-    // Update stock
-    const insumos = getInsumos();
-    const insumo = insumos.find(i => i.id === movimiento.insumoId);
-    if (insumo) {
-      const newStock = movimiento.tipo === 'entrada' 
-        ? insumo.stockActual + movimiento.cantidad
-        : insumo.stockActual - movimiento.cantidad;
-      const updatedInsumos = insumos.map(i => 
-        i.id === movimiento.insumoId ? { ...i, stockActual: Math.max(0, newStock) } : i
-      );
-      setInsumos(updatedInsumos);
+    const { data, error } = await supabase.from('movimientos_inventario').insert(dbItem).select().single();
+    if (!error && data) {
+      const mapped = mapMovimientoFromDb(data);
+      setMovimientos(prev => [mapped, ...prev]);
+
+      // Update stock on the insumo
+      const stockChange = mov.tipo === 'entrada' ? mov.cantidad : -mov.cantidad;
+      const { data: ins } = await (supabase.from('insumos') as any).select('stock_actual').eq('id', mov.insumoId).single();
+      if (ins) {
+        const newStock = Math.max(0, Number(ins.stock_actual) + stockChange);
+        await (supabase.from('insumos') as any).update({ stock_actual: newStock }).eq('id', mov.insumoId);
+      }
+
+      return mapped;
     }
-    
-    return newMovimiento;
+    return null;
   }, []);
 
-  return { movimientos, addMovimiento, refresh: () => setLocalMovimientos(getMovimientos()) };
+  return { movimientos, addMovimiento, refresh: fetchAll };
 }
 
 export function useClientes() {
-  const [clientes, setLocalClientes] = useState<Cliente[]>([]);
-
-  useEffect(() => {
-    initializeDemoData();
-    setLocalClientes(getClientes());
-  }, []);
-
-  const addCliente = useCallback((cliente: Omit<Cliente, 'id' | 'createdAt'>) => {
-    const newCliente: Cliente = {
-      ...cliente,
-      id: generateId(),
-      createdAt: new Date().toISOString(),
-    };
-    const updated = [...getClientes(), newCliente];
-    setClientes(updated);
-    setLocalClientes(updated);
-    return newCliente;
-  }, []);
-
-  const updateCliente = useCallback((id: string, updates: Partial<Cliente>) => {
-    const current = getClientes();
-    const updated = current.map(c => c.id === id ? { ...c, ...updates } : c);
-    setClientes(updated);
-    setLocalClientes(updated);
-  }, []);
-
-  const deleteCliente = useCallback((id: string) => {
-    const updated = getClientes().filter(c => c.id !== id);
-    setClientes(updated);
-    setLocalClientes(updated);
-  }, []);
-
-  return { clientes, addCliente, updateCliente, deleteCliente, refresh: () => setLocalClientes(getClientes()) };
+  const { items, loading, add, update, remove, refresh } = useSupabaseTable<Cliente>(
+    'clientes', mapClienteFromDb, mapClienteToDb
+  );
+  return {
+    clientes: items, loading,
+    addCliente: add,
+    updateCliente: update,
+    deleteCliente: remove,
+    refresh,
+  };
 }
 
 export function useVentas() {
-  const [ventas, setLocalVentas] = useState<Venta[]>([]);
-
-  useEffect(() => {
-    initializeDemoData();
-    setLocalVentas(getVentas());
-  }, []);
-
-  const addVenta = useCallback((venta: Omit<Venta, 'id' | 'createdAt'>) => {
-    const newVenta: Venta = {
-      ...venta,
-      id: generateId(),
-      createdAt: new Date().toISOString(),
-    };
-    const updated = [...getVentas(), newVenta];
-    setVentas(updated);
-    setLocalVentas(updated);
-    return newVenta;
-  }, []);
-
-  const updateVenta = useCallback((id: string, updates: Partial<Venta>) => {
-    const current = getVentas();
-    const updated = current.map(v => v.id === id ? { ...v, ...updates } : v);
-    setVentas(updated);
-    setLocalVentas(updated);
-  }, []);
-
-  const deleteVenta = useCallback((id: string) => {
-    const updated = getVentas().filter(v => v.id !== id);
-    setVentas(updated);
-    setLocalVentas(updated);
-  }, []);
-
-  return { ventas, addVenta, updateVenta, deleteVenta, refresh: () => setLocalVentas(getVentas()) };
+  const { items, loading, add, update, remove, refresh } = useSupabaseTable<Venta>(
+    'ventas', mapVentaFromDb, mapVentaToDb
+  );
+  return {
+    ventas: items, loading,
+    addVenta: add,
+    updateVenta: update,
+    deleteVenta: remove,
+    refresh,
+  };
 }
 
 export function useGastos() {
-  const [gastos, setLocalGastos] = useState<Gasto[]>([]);
-
-  useEffect(() => {
-    initializeDemoData();
-    setLocalGastos(getGastos());
-  }, []);
-
-  const addGasto = useCallback((gasto: Omit<Gasto, 'id' | 'createdAt'>) => {
-    const newGasto: Gasto = {
-      ...gasto,
-      id: generateId(),
-      createdAt: new Date().toISOString(),
-    };
-    const updated = [...getGastos(), newGasto];
-    setGastos(updated);
-    setLocalGastos(updated);
-    return newGasto;
-  }, []);
-
-  const updateGasto = useCallback((id: string, updates: Partial<Gasto>) => {
-    const current = getGastos();
-    const updated = current.map(g => g.id === id ? { ...g, ...updates } : g);
-    setGastos(updated);
-    setLocalGastos(updated);
-  }, []);
-
-  const deleteGasto = useCallback((id: string) => {
-    const updated = getGastos().filter(g => g.id !== id);
-    setGastos(updated);
-    setLocalGastos(updated);
-  }, []);
-
-  return { gastos, addGasto, updateGasto, deleteGasto, refresh: () => setLocalGastos(getGastos()) };
+  const { items, loading, add, update, remove, refresh } = useSupabaseTable<Gasto>(
+    'gastos', mapGastoFromDb, mapGastoToDb
+  );
+  return {
+    gastos: items, loading,
+    addGasto: add,
+    updateGasto: update,
+    deleteGasto: remove,
+    refresh,
+  };
 }
 
 export function useTareas() {
-  const [tareas, setLocalTareas] = useState<Tarea[]>([]);
-
-  useEffect(() => {
-    initializeDemoData();
-    setLocalTareas(getTareas());
-  }, []);
-
-  const addTarea = useCallback((tarea: Omit<Tarea, 'id' | 'createdAt'>) => {
-    const newTarea: Tarea = {
-      ...tarea,
-      id: generateId(),
-      createdAt: new Date().toISOString(),
-    };
-    const updated = [...getTareas(), newTarea];
-    setTareas(updated);
-    setLocalTareas(updated);
-    return newTarea;
-  }, []);
-
-  const updateTarea = useCallback((id: string, updates: Partial<Tarea>) => {
-    const current = getTareas();
-    const updated = current.map(t => t.id === id ? { ...t, ...updates } : t);
-    setTareas(updated);
-    setLocalTareas(updated);
-  }, []);
-
-  const deleteTarea = useCallback((id: string) => {
-    const updated = getTareas().filter(t => t.id !== id);
-    setTareas(updated);
-    setLocalTareas(updated);
-  }, []);
-
-  return { tareas, addTarea, updateTarea, deleteTarea, refresh: () => setLocalTareas(getTareas()) };
+  const { items, loading, add, update, remove, refresh } = useSupabaseTable<Tarea>(
+    'tareas', mapTareaFromDb, mapTareaToDb
+  );
+  return {
+    tareas: items, loading,
+    addTarea: add,
+    updateTarea: update,
+    deleteTarea: remove,
+    refresh,
+  };
 }
 
 export function useConfig() {
-  const [config, setLocalConfig] = useState<ConfigNegocio>(getConfig());
+  const [config, setLocalConfig] = useState<ConfigNegocio>({
+    nombre: 'HydroGest',
+    moneda: 'ARS',
+    formatoFecha: 'DD/MM/YYYY',
+  });
+  const [configId, setConfigId] = useState<string | null>(null);
 
-  const updateConfig = useCallback((updates: Partial<ConfigNegocio>) => {
-    const updated = { ...getConfig(), ...updates };
-    setConfig(updated);
-    setLocalConfig(updated);
+  useEffect(() => {
+    supabase.from('config_negocio').select('*').limit(1).single().then(({ data }) => {
+      if (data) {
+        setLocalConfig(mapConfigFromDb(data));
+        setConfigId(data.id);
+      }
+    });
   }, []);
+
+  const updateConfig = useCallback(async (updates: Partial<ConfigNegocio>) => {
+    const dbUpdates = mapConfigToDb(updates);
+    if (configId) {
+      await supabase.from('config_negocio').update(dbUpdates).eq('id', configId);
+    }
+    setLocalConfig(prev => ({ ...prev, ...updates }));
+  }, [configId]);
 
   return { config, updateConfig };
 }
