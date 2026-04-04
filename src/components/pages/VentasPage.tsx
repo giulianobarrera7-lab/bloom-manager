@@ -11,8 +11,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { Venta, ProductoVenta, getConfig } from '@/lib/storage';
-import { useVentas, useClientes, useVariedades } from '@/hooks/useStorage';
+import { Venta, ProductoVenta } from '@/lib/storage';
+import { useVentas, useClientes, useVariedades, useConfig } from '@/hooks/useStorage';
 import { useToast } from '@/hooks/use-toast';
 import { generateInvoicePdf } from '@/lib/invoicePdf';
 import { shareViaWhatsApp } from '@/lib/whatsapp';
