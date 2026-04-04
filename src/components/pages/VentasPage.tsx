@@ -156,8 +156,6 @@ export function VentasPage() {
       return;
     }
     
-    const config = getConfig();
-    
     shareViaWhatsApp({
       venta,
       cliente,
