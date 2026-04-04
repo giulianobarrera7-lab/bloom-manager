@@ -7,6 +7,7 @@ import { ClientesPage } from '@/components/pages/ClientesPage';
 import { InventarioPage } from '@/components/pages/InventarioPage';
 import { GastosPage } from '@/components/pages/GastosPage';
 import { ReportesPage } from '@/components/pages/ReportesPage';
+import { MarketingPage } from '@/components/pages/MarketingPage';
 import { CalendarioPage } from '@/components/pages/CalendarioPage';
 import { ConfiguracionPage } from '@/components/pages/ConfiguracionPage';
 
@@ -22,6 +23,7 @@ const Index = () => {
       case 'inventario': return <InventarioPage />;
       case 'gastos': return <GastosPage />;
       case 'reportes': return <ReportesPage />;
+      case 'marketing': return <MarketingPage />;
       case 'calendario': return <CalendarioPage />;
       case 'configuracion': return <ConfiguracionPage />;
       default: return <DashboardPage />;
