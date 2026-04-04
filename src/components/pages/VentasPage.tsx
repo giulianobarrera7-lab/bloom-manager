@@ -135,8 +135,6 @@ export function VentasPage() {
       return;
     }
     
-    const config = getConfig();
-    
     try {
       await generateInvoicePdf({
         venta,
