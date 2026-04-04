@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 import { format, subMonths, startOfMonth, endOfMonth, isWithinInterval } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { BarChart3, TrendingUp, TrendingDown, DollarSign, Leaf, PieChart } from 'lucide-react';
+import { BarChart3, TrendingUp, TrendingDown, DollarSign, Leaf, PieChart, Download, Users } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart as RechartsPieChart, Pie, Cell, Legend } from 'recharts';
-import { useVentas, useGastos, useVariedades, useLotes } from '@/hooks/useStorage';
+import { Button } from '@/components/ui/button';
+import { useVentas, useGastos, useVariedades, useLotes, useClientes } from '@/hooks/useStorage';
 
 const COLORS = ['hsl(198, 93%, 59%)', 'hsl(213, 93%, 67%)', 'hsl(215, 20%, 65%)', 'hsl(215, 16%, 46%)', 'hsl(215, 19%, 34%)', 'hsl(160, 60%, 45%)', 'hsl(30, 80%, 55%)'];
 
@@ -12,6 +13,7 @@ export function ReportesPage() {
   const { gastos } = useGastos();
   const { variedades } = useVariedades();
   const { lotes } = useLotes();
+  const { clientes } = useClientes();
 
   const stats = useMemo(() => {
     const now = new Date();
@@ -46,16 +48,16 @@ export function ReportesPage() {
 
     for (let i = 5; i >= 0; i--) {
       const date = subMonths(now, i);
-      const monthStart = startOfMonth(date);
-      const monthEnd = endOfMonth(date);
+      const mStart = startOfMonth(date);
+      const mEnd = endOfMonth(date);
       const monthName = format(date, 'MMM', { locale: es });
 
       const monthIncome = ventas
-        .filter(v => isWithinInterval(new Date(v.fecha), { start: monthStart, end: monthEnd }))
+        .filter(v => isWithinInterval(new Date(v.fecha), { start: mStart, end: mEnd }))
         .reduce((sum, v) => sum + v.total, 0);
 
       const monthExpenses = gastos
-        .filter(g => isWithinInterval(new Date(g.fecha), { start: monthStart, end: monthEnd }))
+        .filter(g => isWithinInterval(new Date(g.fecha), { start: mStart, end: mEnd }))
         .reduce((sum, g) => sum + g.monto, 0);
 
       months.push({
@@ -75,20 +77,12 @@ export function ReportesPage() {
     });
 
     const categoryLabels: Record<string, string> = {
-      insumos: 'Insumos',
-      servicios: 'Servicios',
-      mantenimiento: 'Mantenimiento',
-      transporte: 'Transporte',
-      salarios: 'Salarios',
-      marketing: 'Marketing',
-      otros: 'Otros',
+      insumos: 'Insumos', servicios: 'Servicios', mantenimiento: 'Mantenimiento',
+      transporte: 'Transporte', salarios: 'Salarios', marketing: 'Marketing', otros: 'Otros',
     };
 
     return Object.entries(categories)
-      .map(([name, value]) => ({
-        name: categoryLabels[name] || name,
-        value,
-      }))
+      .map(([name, value]) => ({ name: categoryLabels[name] || name, value }))
       .sort((a, b) => b.value - a.value);
   }, [gastos]);
 
@@ -103,27 +97,65 @@ export function ReportesPage() {
       const ganancia = ingresos - costos;
       const margen = ingresos > 0 ? (ganancia / ingresos * 100) : 0;
 
-      return {
-        nombre: v.nombre,
-        totalVendido,
-        ingresos,
-        costos,
-        ganancia,
-        margen,
-      };
+      return { nombre: v.nombre, totalVendido, ingresos, costos, ganancia, margen };
     }).filter(p => p.totalVendido > 0)
     .sort((a, b) => b.ganancia - a.ganancia);
   }, [variedades, ventas]);
+
+  const topClientes = useMemo(() => {
+    const clienteStats = clientes.map(c => {
+      const clienteVentas = ventas.filter(v => v.clienteId === c.id);
+      const totalCompras = clienteVentas.reduce((sum, v) => sum + v.total, 0);
+      const cantidadCompras = clienteVentas.length;
+      return { nombre: c.nombre, tipo: c.tipo, totalCompras, cantidadCompras };
+    });
+    return clienteStats.filter(c => c.cantidadCompras > 0).sort((a, b) => b.totalCompras - a.totalCompras).slice(0, 5);
+  }, [clientes, ventas]);
 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(value);
   };
 
+  const handleExportCSV = () => {
+    const headers = ['Tipo', 'Fecha', 'Descripción', 'Monto'];
+    const rows: string[][] = [];
+
+    ventas.forEach(v => {
+      const cliente = clientes.find(c => c.id === v.clienteId);
+      rows.push(['Ingreso', format(new Date(v.fecha), 'dd/MM/yyyy'), `Venta a ${cliente?.nombre || 'N/A'}`, v.total.toString()]);
+    });
+
+    gastos.forEach(g => {
+      rows.push(['Egreso', format(new Date(g.fecha), 'dd/MM/yyyy'), g.descripcion, (-g.monto).toString()]);
+    });
+
+    rows.sort((a, b) => {
+      const da = a[1].split('/').reverse().join('-');
+      const db = b[1].split('/').reverse().join('-');
+      return db.localeCompare(da);
+    });
+
+    const csvContent = [headers.join(','), ...rows.map(r => r.map(c => `"${c}"`).join(','))].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `reporte_hydrogest_${format(new Date(), 'yyyy-MM-dd')}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Reportes</h1>
-        <p className="text-muted-foreground">Análisis financiero de tu negocio</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Reportes</h1>
+          <p className="text-muted-foreground">Análisis financiero de tu negocio</p>
+        </div>
+        <Button onClick={handleExportCSV} variant="outline">
+          <Download className="h-4 w-4 mr-2" />
+          Exportar CSV
+        </Button>
       </div>
 
       {/* Summary Cards */}
@@ -170,7 +202,6 @@ export function ReportesPage() {
 
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Monthly Chart */}
         <div className="bg-card rounded-xl p-6 border border-border">
           <h3 className="font-semibold text-card-foreground mb-4 flex items-center gap-2">
             <BarChart3 className="h-5 w-5 text-primary" />
@@ -194,7 +225,6 @@ export function ReportesPage() {
           </div>
         </div>
 
-        {/* Expenses by Category */}
         <div className="bg-card rounded-xl p-6 border border-border">
           <h3 className="font-semibold text-card-foreground mb-4 flex items-center gap-2">
             <PieChart className="h-5 w-5 text-primary" />
@@ -208,16 +238,9 @@ export function ReportesPage() {
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <RechartsPieChart>
-                  <Pie
-                    data={expensesByCategory}
-                    cx="50%"
-                    cy="50%"
-                    labelLine={false}
+                  <Pie data={expensesByCategory} cx="50%" cy="50%" labelLine={false}
                     label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                    outerRadius={80}
-                    fill="#8884d8"
-                    dataKey="value"
-                  >
+                    outerRadius={80} fill="#8884d8" dataKey="value">
                     {expensesByCategory.map((_, index) => (
                       <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                     ))}
@@ -231,6 +254,42 @@ export function ReportesPage() {
             )}
           </div>
         </div>
+      </div>
+
+      {/* Top 5 Clients */}
+      <div className="bg-card rounded-xl p-6 border border-border">
+        <h3 className="font-semibold text-card-foreground mb-4 flex items-center gap-2">
+          <Users className="h-5 w-5 text-primary" />
+          Top 5 Clientes por Volumen de Compra
+        </h3>
+        {topClientes.length === 0 ? (
+          <p className="text-muted-foreground text-center py-8">No hay datos de clientes con compras</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-accent/50">
+                <tr>
+                  <th className="px-4 py-3 text-left text-sm font-medium text-muted-foreground">#</th>
+                  <th className="px-4 py-3 text-left text-sm font-medium text-muted-foreground">Cliente</th>
+                  <th className="px-4 py-3 text-left text-sm font-medium text-muted-foreground">Tipo</th>
+                  <th className="px-4 py-3 text-left text-sm font-medium text-muted-foreground">Compras</th>
+                  <th className="px-4 py-3 text-left text-sm font-medium text-muted-foreground">Total Facturado</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {topClientes.map((c, i) => (
+                  <tr key={i} className="hover:bg-accent/30 transition-colors">
+                    <td className="px-4 py-3 font-bold text-primary">{i + 1}</td>
+                    <td className="px-4 py-3 font-medium text-card-foreground">{c.nombre}</td>
+                    <td className="px-4 py-3 text-sm text-muted-foreground capitalize">{c.tipo}</td>
+                    <td className="px-4 py-3 text-sm text-muted-foreground">{c.cantidadCompras}</td>
+                    <td className="px-4 py-3 font-medium text-emerald-600">{formatCurrency(c.totalCompras)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* Product Profitability */}
