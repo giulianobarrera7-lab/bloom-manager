@@ -23,6 +23,7 @@ const Index = () => {
       case 'inventario': return <InventarioPage />;
       case 'gastos': return <GastosPage />;
       case 'reportes': return <ReportesPage />;
+      case 'marketing': return <MarketingPage />;
       case 'calendario': return <CalendarioPage />;
       case 'configuracion': return <ConfiguracionPage />;
       default: return <DashboardPage />;
