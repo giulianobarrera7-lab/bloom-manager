@@ -34,6 +34,7 @@ export function VentasPage() {
   const { ventas, addVenta, updateVenta, deleteVenta } = useVentas();
   const { clientes } = useClientes();
   const { variedades } = useVariedades();
+  const { config } = useConfig();
   const { toast } = useToast();
   
   const [dialogOpen, setDialogOpen] = useState(false);
