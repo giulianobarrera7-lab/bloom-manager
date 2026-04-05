@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
-import { Plus, Edit, Trash2, Search, Package, AlertTriangle, ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
+import { Plus, Edit, Trash2, Search, Package, AlertTriangle, ArrowUpCircle, ArrowDownCircle, ShoppingBag } from 'lucide-react';
+import { ProductosExternos } from '@/components/inventario/ProductosExternos';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
