@@ -535,6 +535,10 @@ export function InventarioPage() {
             </div>
           )}
         </TabsContent>
+
+        <TabsContent value="productos">
+          <ProductosExternos />
+        </TabsContent>
       </Tabs>
     </div>
   );
