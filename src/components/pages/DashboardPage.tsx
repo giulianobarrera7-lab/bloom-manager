@@ -1,13 +1,14 @@
 import { useMemo } from 'react';
 import { format, subMonths, startOfMonth, endOfMonth, isWithinInterval } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { DollarSign, TrendingUp, TrendingDown, Users, Leaf, AlertTriangle } from 'lucide-react';
+import { DollarSign, TrendingUp, TrendingDown, Users, Leaf, AlertTriangle, RefreshCw, Cloud } from 'lucide-react';
 import { StatsCard } from '@/components/dashboard/StatsCard';
 import { AlertCard } from '@/components/dashboard/AlertCard';
 import { TaskList } from '@/components/dashboard/TaskList';
 import { RevenueChart } from '@/components/dashboard/RevenueChart';
 import { SalesTrendChart } from '@/components/dashboard/SalesTrendChart';
 import { useVentas, useGastos, useClientes, useLotes, useInsumos, useTareas, useVariedades } from '@/hooks/useStorage';
+import { useExternalSync } from '@/hooks/useExternalSync';
 
 export function DashboardPage() {
   const { ventas } = useVentas();
