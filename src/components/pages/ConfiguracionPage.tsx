@@ -247,6 +247,9 @@ export function ConfiguracionPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Stock & Precios API */}
+      <StockPreciosCard />
     </div>
   );
 }
