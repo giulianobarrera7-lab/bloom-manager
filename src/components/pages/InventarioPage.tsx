@@ -372,7 +372,11 @@ export function InventarioPage() {
 
       <Tabs defaultValue="inventario" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="inventario">Inventario</TabsTrigger>
+          <TabsTrigger value="inventario">Insumos</TabsTrigger>
+          <TabsTrigger value="productos">
+            <ShoppingBag className="h-4 w-4 mr-1" />
+            Productos Tienda
+          </TabsTrigger>
           <TabsTrigger value="movimientos">Movimientos</TabsTrigger>
         </TabsList>
 
