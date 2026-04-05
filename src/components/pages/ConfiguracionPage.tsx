@@ -9,6 +9,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { useConfig } from '@/hooks/useStorage';
 import { exportAllData, importAllData } from '@/lib/storage';
 import { useToast } from '@/hooks/use-toast';
+import { StockPreciosCard } from '@/components/configuracion/StockPreciosCard';
 
 export function ConfiguracionPage() {
   const { config, updateConfig } = useConfig();
@@ -246,6 +247,9 @@ export function ConfiguracionPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Stock & Precios API */}
+      <StockPreciosCard />
     </div>
   );
 }
