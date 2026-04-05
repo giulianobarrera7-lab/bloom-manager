@@ -18,6 +18,7 @@ export function DashboardPage() {
   const { insumos } = useInsumos();
   const { tareas, updateTarea } = useTareas();
   const { variedades } = useVariedades();
+  const { lastSync, isSyncing, syncError, syncNow } = useExternalSync();
 
   const stats = useMemo(() => {
     const now = new Date();
