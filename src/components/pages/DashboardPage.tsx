@@ -1,13 +1,14 @@
 import { useMemo } from 'react';
 import { format, subMonths, startOfMonth, endOfMonth, isWithinInterval } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { DollarSign, TrendingUp, TrendingDown, Users, Leaf, AlertTriangle } from 'lucide-react';
+import { DollarSign, TrendingUp, TrendingDown, Users, Leaf, AlertTriangle, RefreshCw, Cloud } from 'lucide-react';
 import { StatsCard } from '@/components/dashboard/StatsCard';
 import { AlertCard } from '@/components/dashboard/AlertCard';
 import { TaskList } from '@/components/dashboard/TaskList';
 import { RevenueChart } from '@/components/dashboard/RevenueChart';
 import { SalesTrendChart } from '@/components/dashboard/SalesTrendChart';
 import { useVentas, useGastos, useClientes, useLotes, useInsumos, useTareas, useVariedades } from '@/hooks/useStorage';
+import { useExternalSync } from '@/hooks/useExternalSync';
 
 export function DashboardPage() {
   const { ventas } = useVentas();
@@ -17,6 +18,7 @@ export function DashboardPage() {
   const { insumos } = useInsumos();
   const { tareas, updateTarea } = useTareas();
   const { variedades } = useVariedades();
+  const { lastSync, isSyncing, syncError, syncNow } = useExternalSync();
 
   const stats = useMemo(() => {
     const now = new Date();
@@ -137,9 +139,30 @@ export function DashboardPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
-        <p className="text-muted-foreground">Resumen general de tu negocio hidropónico</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
+          <p className="text-muted-foreground">Resumen general de tu negocio hidropónico</p>
+        </div>
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Cloud className="h-4 w-4" />
+          <span>
+            {lastSync
+              ? `Última sync: ${lastSync.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}`
+              : 'Sincronizando...'}
+          </span>
+          {syncError && (
+            <span className="text-destructive text-xs" title={syncError}>⚠</span>
+          )}
+          <button
+            onClick={syncNow}
+            disabled={isSyncing}
+            className="p-1 rounded hover:bg-accent transition-colors disabled:opacity-50"
+            title="Sincronizar ahora"
+          >
+            <RefreshCw className={`h-4 w-4 ${isSyncing ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
       </div>
 
       {/* Stats Cards */}
