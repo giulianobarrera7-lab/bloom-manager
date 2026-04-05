@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
-import { Plus, Edit, Trash2, Search, Package, AlertTriangle, ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
+import { Plus, Edit, Trash2, Search, Package, AlertTriangle, ArrowUpCircle, ArrowDownCircle, ShoppingBag } from 'lucide-react';
+import { ProductosExternos } from '@/components/inventario/ProductosExternos';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -371,7 +372,11 @@ export function InventarioPage() {
 
       <Tabs defaultValue="inventario" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="inventario">Inventario</TabsTrigger>
+          <TabsTrigger value="inventario">Insumos</TabsTrigger>
+          <TabsTrigger value="productos">
+            <ShoppingBag className="h-4 w-4 mr-1" />
+            Productos Tienda
+          </TabsTrigger>
           <TabsTrigger value="movimientos">Movimientos</TabsTrigger>
         </TabsList>
 
@@ -529,6 +534,10 @@ export function InventarioPage() {
               </div>
             </div>
           )}
+        </TabsContent>
+
+        <TabsContent value="productos">
+          <ProductosExternos />
         </TabsContent>
       </Tabs>
     </div>
