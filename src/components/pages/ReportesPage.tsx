@@ -147,6 +147,170 @@ export function ReportesPage() {
     URL.revokeObjectURL(url);
   };
 
+  const handleExportPDF = () => {
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const margin = 20;
+    let y = margin;
+
+    const green: [number, number, number] = [34, 139, 94];
+    const dark: [number, number, number] = [51, 51, 51];
+    const muted: [number, number, number] = [128, 128, 128];
+
+    // Header
+    doc.setFillColor(...green);
+    doc.rect(0, 0, pageWidth, 40, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(22);
+    doc.setFont('helvetica', 'bold');
+    doc.text('HydroGest — Reporte Financiero', margin, y + 15);
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`Generado el ${format(new Date(), "dd 'de' MMMM 'de' yyyy", { locale: es })}`, margin, y + 24);
+
+    y = 50;
+
+    // Resumen general
+    doc.setTextColor(...dark);
+    doc.setFontSize(14);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Resumen General', margin, y);
+    y += 8;
+
+    const summaryData = [
+      ['Ingresos Totales', formatCurrency(stats.totalIncome)],
+      ['Egresos Totales', formatCurrency(stats.totalExpenses)],
+      ['Ganancia Neta', formatCurrency(stats.totalProfit)],
+      ['Margen de Ganancia', `${stats.profitMargin}%`],
+      ['Ingresos del Mes', formatCurrency(stats.monthlyIncome)],
+      ['Egresos del Mes', formatCurrency(stats.monthlyExpenses)],
+      ['Ganancia del Mes', formatCurrency(stats.monthlyProfit)],
+    ];
+
+    autoTable(doc, {
+      startY: y,
+      head: [['Concepto', 'Valor']],
+      body: summaryData,
+      theme: 'striped',
+      headStyles: { fillColor: green, textColor: [255, 255, 255], fontStyle: 'bold' },
+      columnStyles: { 0: { fontStyle: 'bold' }, 1: { halign: 'right' } },
+      margin: { left: margin, right: margin },
+    });
+
+    y = (doc as any).lastAutoTable.finalY + 12;
+
+    // Ingresos vs Egresos (6 meses)
+    doc.setTextColor(...dark);
+    doc.setFontSize(14);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Ingresos vs Egresos — Últimos 6 Meses', margin, y);
+    y += 8;
+
+    autoTable(doc, {
+      startY: y,
+      head: [['Mes', 'Ingresos', 'Egresos', 'Balance']],
+      body: monthlyData.map(m => [
+        m.month,
+        formatCurrency(m.ingresos),
+        formatCurrency(m.egresos),
+        formatCurrency(m.ingresos - m.egresos),
+      ]),
+      theme: 'striped',
+      headStyles: { fillColor: green, textColor: [255, 255, 255], fontStyle: 'bold' },
+      columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' } },
+      margin: { left: margin, right: margin },
+    });
+
+    y = (doc as any).lastAutoTable.finalY + 12;
+
+    // Gastos por categoría
+    if (expensesByCategory.length > 0) {
+      if (y > 230) { doc.addPage(); y = margin; }
+      doc.setTextColor(...dark);
+      doc.setFontSize(14);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Gastos por Categoría', margin, y);
+      y += 8;
+
+      autoTable(doc, {
+        startY: y,
+        head: [['Categoría', 'Monto', '% del Total']],
+        body: expensesByCategory.map(c => {
+          const total = expensesByCategory.reduce((s, x) => s + x.value, 0);
+          return [c.name, formatCurrency(c.value), `${(c.value / total * 100).toFixed(1)}%`];
+        }),
+        theme: 'striped',
+        headStyles: { fillColor: green, textColor: [255, 255, 255], fontStyle: 'bold' },
+        columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' } },
+        margin: { left: margin, right: margin },
+      });
+
+      y = (doc as any).lastAutoTable.finalY + 12;
+    }
+
+    // Top clientes
+    if (topClientes.length > 0) {
+      if (y > 230) { doc.addPage(); y = margin; }
+      doc.setTextColor(...dark);
+      doc.setFontSize(14);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Top 5 Clientes', margin, y);
+      y += 8;
+
+      autoTable(doc, {
+        startY: y,
+        head: [['#', 'Cliente', 'Tipo', 'Compras', 'Total Facturado']],
+        body: topClientes.map((c, i) => [
+          String(i + 1), c.nombre, c.tipo, String(c.cantidadCompras), formatCurrency(c.totalCompras),
+        ]),
+        theme: 'striped',
+        headStyles: { fillColor: green, textColor: [255, 255, 255], fontStyle: 'bold' },
+        columnStyles: { 4: { halign: 'right' } },
+        margin: { left: margin, right: margin },
+      });
+
+      y = (doc as any).lastAutoTable.finalY + 12;
+    }
+
+    // Rentabilidad por producto
+    if (productProfitability.length > 0) {
+      if (y > 200) { doc.addPage(); y = margin; }
+      doc.setTextColor(...dark);
+      doc.setFontSize(14);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Rentabilidad por Producto', margin, y);
+      y += 8;
+
+      autoTable(doc, {
+        startY: y,
+        head: [['Producto', 'Vendido', 'Ingresos', 'Costos', 'Ganancia', 'Margen']],
+        body: productProfitability.map(p => [
+          p.nombre, p.totalVendido.toFixed(1), formatCurrency(p.ingresos),
+          formatCurrency(p.costos), formatCurrency(p.ganancia), `${p.margen.toFixed(1)}%`,
+        ]),
+        theme: 'striped',
+        headStyles: { fillColor: green, textColor: [255, 255, 255], fontStyle: 'bold' },
+        columnStyles: { 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' } },
+        margin: { left: margin, right: margin },
+      });
+    }
+
+    // Footer
+    const totalPages = doc.getNumberOfPages();
+    for (let i = 1; i <= totalPages; i++) {
+      doc.setPage(i);
+      const footerY = doc.internal.pageSize.getHeight() - 15;
+      doc.setDrawColor(220, 220, 220);
+      doc.line(margin, footerY - 5, pageWidth - margin, footerY - 5);
+      doc.setFontSize(8);
+      doc.setTextColor(...muted);
+      doc.text('HydroGest — Sistema de Gestión Hidropónica', margin, footerY);
+      doc.text(`Página ${i} de ${totalPages}`, pageWidth - margin, footerY, { align: 'right' });
+    }
+
+    doc.save(`reporte_hydrogest_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
