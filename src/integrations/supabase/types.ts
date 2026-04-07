@@ -14,6 +14,44 @@ export type Database = {
   }
   public: {
     Tables: {
+      campanas_enviadas: {
+        Row: {
+          canal: string
+          cantidad_clientes: number
+          created_at: string
+          id: string
+          promocion_id: string | null
+          segmento_destino: string
+          titulo_promocion: string
+        }
+        Insert: {
+          canal?: string
+          cantidad_clientes?: number
+          created_at?: string
+          id?: string
+          promocion_id?: string | null
+          segmento_destino?: string
+          titulo_promocion: string
+        }
+        Update: {
+          canal?: string
+          cantidad_clientes?: number
+          created_at?: string
+          id?: string
+          promocion_id?: string | null
+          segmento_destino?: string
+          titulo_promocion?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campanas_enviadas_promocion_id_fkey"
+            columns: ["promocion_id"]
+            isOneToOne: false
+            referencedRelation: "promociones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clientes: {
         Row: {
           condicion_pago: string
