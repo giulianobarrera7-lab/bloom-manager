@@ -318,10 +318,16 @@ export function ReportesPage() {
           <h1 className="text-2xl font-bold text-foreground">Reportes</h1>
           <p className="text-muted-foreground">Análisis financiero de tu negocio</p>
         </div>
-        <Button onClick={handleExportCSV} variant="outline">
-          <Download className="h-4 w-4 mr-2" />
-          Exportar CSV
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={handleExportPDF} variant="outline">
+            <FileText className="h-4 w-4 mr-2" />
+            Exportar PDF
+          </Button>
+          <Button onClick={handleExportCSV} variant="outline">
+            <Download className="h-4 w-4 mr-2" />
+            Exportar CSV
+          </Button>
+        </div>
       </div>
 
       {/* Summary Cards */}
