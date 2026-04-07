@@ -1,10 +1,12 @@
 import { useMemo } from 'react';
 import { format, subMonths, startOfMonth, endOfMonth, isWithinInterval } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { BarChart3, TrendingUp, TrendingDown, DollarSign, Leaf, PieChart, Download, Users } from 'lucide-react';
+import { BarChart3, TrendingUp, TrendingDown, DollarSign, Leaf, PieChart, Download, FileText, Users } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart as RechartsPieChart, Pie, Cell, Legend } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { useVentas, useGastos, useVariedades, useLotes, useClientes } from '@/hooks/useStorage';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 const COLORS = ['hsl(198, 93%, 59%)', 'hsl(213, 93%, 67%)', 'hsl(215, 20%, 65%)', 'hsl(215, 16%, 46%)', 'hsl(215, 19%, 34%)', 'hsl(160, 60%, 45%)', 'hsl(30, 80%, 55%)'];
 
