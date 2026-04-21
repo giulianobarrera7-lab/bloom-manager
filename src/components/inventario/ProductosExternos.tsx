@@ -1,13 +1,15 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Plus, Edit, Trash2, RefreshCw, Package } from 'lucide-react';
+import { Plus, Edit, Trash2, RefreshCw, Package, ImageIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
 
 const API_BASE = 'https://neuqu-n-fresh-greens.onrender.com';
 
@@ -31,6 +33,7 @@ const emptyForm = {
   unidades_por_caja: 1,
   stock: 0,
   imagen_url: '',
+  activo: true,
 };
 
 export function ProductosExternos() {
@@ -43,6 +46,7 @@ export function ProductosExternos() {
   const [newStock, setNewStock] = useState(0);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   const fetchProductos = useCallback(async () => {
     setLoading(true);
@@ -71,8 +75,30 @@ export function ProductosExternos() {
       unidades_por_caja: p.unidades_por_caja,
       stock: p.stock,
       imagen_url: p.imagen_url || '',
+      activo: p.activo ?? true,
     });
     setDialogOpen(true);
+  };
+
+  const handleImageUpload = async (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      toast.error('Solo se permiten archivos de imagen');
+      return;
+    }
+    setUploadingImage(true);
+    try {
+      const ext = file.name.split('.').pop();
+      const path = `productos/${Date.now()}.${ext}`;
+      const { error } = await supabase.storage.from('imagenes').upload(path, file, { upsert: true });
+      if (error) throw error;
+      const { data } = supabase.storage.from('imagenes').getPublicUrl(path);
+      setForm((prev) => ({ ...prev, imagen_url: data.publicUrl }));
+      toast.success('Imagen subida correctamente');
+    } catch (e: any) {
+      toast.error('Error al subir imagen: ' + (e.message ?? 'Error desconocido'));
+    } finally {
+      setUploadingImage(false);
+    }
   };
 
   const handleSave = async () => {
@@ -280,8 +306,51 @@ export function ProductosExternos() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label>URL de Imagen</Label>
-              <Input value={form.imagen_url} onChange={e => setForm({ ...form, imagen_url: e.target.value })} placeholder="https://..." />
+              <Label>Imagen del producto</Label>
+              {form.imagen_url && (
+                <img
+                  src={form.imagen_url}
+                  alt="preview"
+                  className="h-24 w-24 rounded-lg object-cover border border-border"
+                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                />
+              )}
+              <div className="flex gap-2">
+                <Input
+                  value={form.imagen_url}
+                  onChange={e => setForm({ ...form, imagen_url: e.target.value })}
+                  placeholder="https://... o subí un archivo"
+                  className="flex-1"
+                />
+                <label className="cursor-pointer">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleImageUpload(file);
+                    }}
+                  />
+                  <Button type="button" variant="outline" size="icon" disabled={uploadingImage} asChild>
+                    <span>
+                      <ImageIcon className="h-4 w-4" />
+                    </span>
+                  </Button>
+                </label>
+              </div>
+              {uploadingImage && <p className="text-xs text-muted-foreground">Subiendo imagen...</p>}
+            </div>
+            <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
+              <div>
+                <Label htmlFor="activo-switch" className="font-medium">Producto activo</Label>
+                <p className="text-xs text-muted-foreground">Los productos inactivos no aparecen en la tienda</p>
+              </div>
+              <Switch
+                id="activo-switch"
+                checked={form.activo}
+                onCheckedChange={(v) => setForm({ ...form, activo: v })}
+              />
             </div>
           </div>
           <DialogFooter>
