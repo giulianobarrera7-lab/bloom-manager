@@ -39,6 +39,8 @@ const emptyForm = {
 export function ProductosExternos() {
   const [productos, setProductos] = useState<Producto[]>([]);
   const [loading, setLoading] = useState(true);
+  const [apiWaking, setApiWaking] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [stockDialogOpen, setStockDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Producto | null>(null);
@@ -50,13 +52,26 @@ export function ProductosExternos() {
 
   const fetchProductos = useCallback(async () => {
     setLoading(true);
+    setFetchError(null);
+    // Render.com free tier can take up to 50s to wake from sleep
+    const TIMEOUT_MS = 55000;
+    const wakeTimer = setTimeout(() => setApiWaking(true), 5000);
     try {
-      const res = await fetch(`${API_BASE}/productos`, { signal: AbortSignal.timeout(15000) });
+      const res = await fetch(`${API_BASE}/productos`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+      if (!res.ok) throw new Error(`El servidor respondió con error ${res.status}`);
       const data = await res.json();
-      setProductos(data.productos || []);
-    } catch {
-      toast.error('No se pudieron cargar los productos');
+      // Handle both [{...}] and {productos: [{...}]} response formats
+      const lista: Producto[] = Array.isArray(data) ? data : (data.productos ?? []);
+      setProductos(lista);
+    } catch (err: any) {
+      const msg = err?.name === 'TimeoutError'
+        ? 'El servidor tardó demasiado en responder. Probá de nuevo en unos segundos.'
+        : (err?.message ?? 'No se pudo conectar con la tienda');
+      setFetchError(msg);
+      toast.error(msg);
     } finally {
+      clearTimeout(wakeTimer);
+      setApiWaking(false);
       setLoading(false);
     }
   }, []);
@@ -111,15 +126,21 @@ export function ProductosExternos() {
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(55000),
       });
-      if (!res.ok) throw new Error('Error al guardar');
+      if (!res.ok) {
+        const body = await res.text().catch(() => '');
+        throw new Error(`Error ${res.status}${body ? ': ' + body : ''}`);
+      }
       toast.success(editing ? 'Producto actualizado' : 'Producto creado');
       setDialogOpen(false);
       resetForm();
       fetchProductos();
-    } catch {
-      toast.error('Error al guardar el producto');
+    } catch (err: any) {
+      const msg = err?.name === 'TimeoutError'
+        ? 'El servidor tardó demasiado. El producto puede haberse guardado — actualizá la lista para verificar.'
+        : (err?.message ?? 'Error al guardar el producto');
+      toast.error(msg);
     } finally {
       setSaving(false);
     }
@@ -129,13 +150,13 @@ export function ProductosExternos() {
     try {
       const res = await fetch(`${API_BASE}/productos/${id}`, {
         method: 'DELETE',
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(55000),
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) throw new Error(`Error ${res.status}`);
       toast.success('Producto eliminado');
       fetchProductos();
-    } catch {
-      toast.error('Error al eliminar el producto');
+    } catch (err: any) {
+      toast.error(err?.message ?? 'Error al eliminar el producto');
     }
   };
 
@@ -147,15 +168,15 @@ export function ProductosExternos() {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ stock: newStock }),
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(55000),
       });
-      if (!res.ok) throw new Error();
+      if (!res.ok) throw new Error(`Error ${res.status}`);
       toast.success('Stock actualizado');
       setStockDialogOpen(false);
       setStockTarget(null);
       fetchProductos();
-    } catch {
-      toast.error('Error al actualizar stock');
+    } catch (err: any) {
+      toast.error(err?.message ?? 'Error al actualizar stock');
     } finally {
       setSaving(false);
     }
@@ -163,9 +184,14 @@ export function ProductosExternos() {
 
   if (loading) {
     return (
-      <div className="text-center py-12 bg-card rounded-xl border border-border">
+      <div className="text-center py-12 bg-card rounded-xl border border-border space-y-2">
         <RefreshCw className="h-8 w-8 mx-auto text-muted-foreground animate-spin mb-4" />
-        <p className="text-muted-foreground">Cargando productos...</p>
+        <p className="text-muted-foreground font-medium">
+          {apiWaking ? 'Despertando servidor... puede tardar hasta 60 segundos' : 'Cargando productos...'}
+        </p>
+        {apiWaking && (
+          <p className="text-xs text-muted-foreground">El servidor de la tienda estuvo inactivo. Por favor esperá.</p>
+        )}
       </div>
     );
   }
@@ -186,7 +212,17 @@ export function ProductosExternos() {
         </div>
       </div>
 
-      {productos.length === 0 ? (
+      {fetchError && (
+        <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive space-y-2">
+          <p><strong>No se pudo conectar con la tienda:</strong> {fetchError}</p>
+          <Button size="sm" variant="outline" onClick={fetchProductos}>
+            <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
+            Reintentar
+          </Button>
+        </div>
+      )}
+
+      {!fetchError && productos.length === 0 ? (
         <div className="text-center py-12 bg-card rounded-xl border border-border">
           <Package className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
           <p className="text-muted-foreground">No hay productos en la tienda online.</p>
@@ -195,7 +231,7 @@ export function ProductosExternos() {
             Crear Primer Producto
           </Button>
         </div>
-      ) : (
+      ) : productos.length > 0 ? (
         <div className="bg-card rounded-xl border border-border overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full">
