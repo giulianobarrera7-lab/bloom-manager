@@ -14,6 +14,7 @@ import {
   X,
   Droplets,
   Megaphone,
+  BookOpen,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/ThemeToggle';
@@ -30,6 +31,7 @@ const menuItems = [
   { id: 'clientes', label: 'Clientes', icon: Users },
   { id: 'inventario', label: 'Inventario', icon: Package },
   { id: 'gastos', label: 'Gastos', icon: Receipt },
+  { id: 'contabilidad', label: 'Contabilidad', icon: BookOpen },
   { id: 'reportes', label: 'Reportes', icon: BarChart3 },
   { id: 'marketing', label: 'Marketing', icon: Megaphone },
   { id: 'calendario', label: 'Calendario', icon: Calendar },
